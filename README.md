@@ -84,6 +84,19 @@ Audio files are converted and split into chunks with FFmpeg when needed, then se
 
 If provider keys are missing, the UI explains why processing is unavailable and offers **Explore a sample meeting**. This sample is fictional and is not transcribed or sent to a provider.
 
+## Record Google Meet or Zoom from Chrome
+
+MeetMind includes an unpacked Chrome extension for Google Meet and Zoom web meetings. It records the meeting tab audio and your microphone; it does not capture video. After you stop, the extension uploads the audio to your account and queues transcription and notes.
+
+1. Start the Docker stack and open `http://localhost:5174` at least once. The backend should be available at `http://localhost:8081`.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, select **Load unpacked**, and choose this repository's `extension` folder.
+3. Pin **MeetMind Meeting Recorder** from Chrome's Extensions menu.
+4. Open the extension, sign in with your MeetMind account, and leave the API address as `http://localhost:8081/api` for the Docker setup. If you run the backend locally, use `http://localhost:8080/api`.
+5. Open a Google Meet or Zoom meeting in Chrome. Click the pinned extension icon and select **Start recording**. Allow microphone access when Chrome asks. A floating MeetMind control appears on the meeting page.
+6. Click **Stop and save recording** in the floating control or extension popup. MeetMind uploads the audio and starts processing; open the web app to see its status and notes.
+
+The floating button is only injected into Google Meet and Zoom browser pages. It cannot record the installed Zoom desktop app. The extension keeps the recording in memory until you stop it and upload it; use the supported meeting consent and recording rules for your participants.
+
 ## API overview
 
 Authenticated routes use `Authorization: Bearer <token>`.

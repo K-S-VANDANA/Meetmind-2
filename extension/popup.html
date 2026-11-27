@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MeetMind Recorder</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="panel">
+      <header class="header"><span class="logo">M</span><div><strong>MeetMind</strong><small>Meeting recorder</small></div><span class="connection-dot" id="connectionDot"></span></header>
+      <div id="loginView" hidden>
+        <p class="intro">Sign in to send meeting recordings to your MeetMind workspace.</p>
+        <form id="loginForm">
+          <label>MeetMind API address<input id="apiBase" type="url" value="http://localhost:8081/api" required></label>
+          <label>Email address<input id="email" type="email" autocomplete="username" required></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary" type="submit" id="loginButton">Sign in</button>
+        </form>
+      </div>
+      <div id="recorderView" hidden>
+        <div class="user-row"><span class="eyebrow">SIGNED IN AS</span><strong id="userEmail"></strong></div>
+        <div class="meeting-context" id="meetingContext"></div>
+        <div class="recording-status" id="recordingStatus" aria-live="polite"></div>
+        <button class="primary record-action" id="recordButton" type="button">Start recording</button>
+        <button class="open-app" id="openAppButton" type="button" hidden>Open MeetMind</button>
+        <button class="signout" id="signoutButton" type="button">Sign out of extension</button>
+      </div>
+      <div class="feedback" id="feedback" role="status" hidden></div>
+      <footer>When you stop, MeetMind uploads the audio and starts Groq transcription and notes. Record only when your meeting participants have consented.</footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

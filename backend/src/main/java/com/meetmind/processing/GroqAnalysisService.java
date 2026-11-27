@@ -109,6 +109,7 @@ public class GroqAnalysisService {
             }
             String json = outputText(response);
             MeetingAnalysis result = mapper.readValue(json, MeetingAnalysis.class);
+            result = normalize(result);
             validate(result);
             return result;
         } catch (JsonProcessingException error) {
@@ -132,6 +133,29 @@ public class GroqAnalysisService {
         throw new AnalysisException("Groq completed without returning meeting analysis.");
     }
 
+    /** Keep an incomplete optional section from discarding an otherwise useful transcript analysis. */
+    private MeetingAnalysis normalize(MeetingAnalysis result) {
+        if (result == null) return null;
+        String executiveSummary = result.executiveSummary();
+        String detailedSummary = result.detailedSummary();
+        if ((executiveSummary == null || executiveSummary.isBlank())
+                && detailedSummary != null && !detailedSummary.isBlank()) {
+            executiveSummary = detailedSummary.length() > 600
+                    ? detailedSummary.substring(0, 597).stripTrailing() + "..."
+                    : detailedSummary;
+        }
+        if ((detailedSummary == null || detailedSummary.isBlank())
+                && executiveSummary != null && !executiveSummary.isBlank()) {
+            detailedSummary = executiveSummary;
+        }
+        return new MeetingAnalysis(executiveSummary, detailedSummary,
+                result.keyPoints() == null ? List.of() : result.keyPoints(),
+                result.decisions() == null ? List.of() : result.decisions(),
+                result.takeaways() == null ? List.of() : result.takeaways(),
+                result.followupEmail() == null ? "" : result.followupEmail(),
+                result.actionItems() == null ? List.of() : result.actionItems());
+    }
+
     private String providerErrorMessage(RestClientResponseException error) {
         try {
             JsonNode body = mapper.readTree(error.getResponseBodyAsString());
@@ -144,10 +168,8 @@ public class GroqAnalysisService {
     }
 
     private void validate(MeetingAnalysis result) {
-        if (result == null || result.executiveSummary() == null || result.executiveSummary().isBlank()
-                || result.detailedSummary() == null || result.keyPoints() == null || result.decisions() == null
-                || result.takeaways() == null || result.followupEmail() == null || result.actionItems() == null) {
-            throw new AnalysisException("Groq analysis was incomplete; the meeting was not marked complete.");
+        if (result == null || result.executiveSummary() == null || result.executiveSummary().isBlank()) {
+            throw new AnalysisException("Groq did not return a meeting summary. The transcript is saved; select Process to retry analysis.");
         }
         if (result.actionItems().size() > 100 || result.keyPoints().size() > 100
                 || result.decisions().size() > 100 || result.takeaways().size() > 100) {

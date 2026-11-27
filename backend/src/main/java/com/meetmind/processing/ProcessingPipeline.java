@@ -106,6 +106,10 @@ public class ProcessingPipeline {
                 transcript.replace(result.text(), result.language(), result.provider(), result.speakerLabels());
                 transcript = transcripts.saveAndFlush(transcript);
             }
+            if (result.text() == null || result.text().codePoints().noneMatch(Character::isLetterOrDigit)) {
+                throw new GroqTranscriptionService.ProcessingException(
+                        "No spoken words were detected in this recording. It is saved, but the transcript contains no speech. Start a new recording with your microphone unmuted and the meeting audio audible, then process that recording.");
+            }
             if (!result.segments().isEmpty()) {
                 segments.deleteAllByTranscriptId(transcript.getId());
                 var ordered = new java.util.ArrayList<TranscriptSegment>();

@@ -1,5 +1,19 @@
 /* Meeting library, upload flow, details, settings and interaction states */
 .library-card { min-width: 0; min-height: 510px; padding: 25px 27px; border: 1px solid rgba(17,17,17,.1); border-radius: 18px; background: rgba(255,253,248,.82); box-shadow: var(--small-shadow); }
+.live-recording { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid rgba(146,24,164,.15); border-radius: 13px; background: linear-gradient(110deg, rgba(192,75,190,.08), rgba(245,181,223,.17), rgba(255,255,255,.7)); }
+.live-recording.is-recording { border-color: rgba(176,48,73,.36); background: linear-gradient(110deg, rgba(255,224,230,.8), rgba(245,181,223,.28), rgba(255,255,255,.7)); }
+.live-recording-icon { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; border-radius: 12px; color: #8e209b; background: rgba(192,75,190,.14); }
+.live-recording-copy { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.live-recording-copy strong { color: var(--ink); font-size: 13px; font-weight: 700; }
+.live-recording-copy span { color: #766878; font-size: 11px; }
+.record-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 0; border-radius: 9px; color: #fff; background: linear-gradient(135deg, #a92ab6, #761487); font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px rgba(118,20,135,.17); transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+.record-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 19px rgba(118,20,135,.23); }
+.record-button:disabled { opacity: .48; cursor: not-allowed; }
+.stop-record-button { background: #a63149; box-shadow: 0 6px 16px rgba(166,49,73,.16); }
+.record-stop-icon { width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
+.recording-timer { display: inline-flex; align-items: center; gap: 6px; color: #9e2942; font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.recording-timer i { width: 8px; height: 8px; border-radius: 50%; background: #d13c56; animation: record-pulse 1.15s ease infinite; }
+@keyframes record-pulse { 50% { opacity: .35; transform: scale(.78); } }
 .library-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .library-heading h2 { margin: 7px 0 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -.9px; }
 .meeting-count { color: #7d766c; font-size: 10px; }
@@ -156,6 +170,10 @@
 }
 @media (max-width: 680px) {
   .library-card { min-height: 0; padding: 20px 15px; border-radius: 16px; }
+  .live-recording { flex-wrap: wrap; gap: 9px; padding: 11px; }
+  .live-recording-copy { flex-basis: calc(100% - 54px); }
+  .recording-timer { margin-left: 48px; }
+  .record-button { margin-left: auto; }
   .upload-panel { flex-wrap: wrap; gap: 10px; padding: 12px; }
   .upload-copy { flex-basis: calc(100% - 54px); }
   .upload-button { margin-left: 50px; }

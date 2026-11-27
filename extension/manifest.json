@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "MeetMind Meeting Recorder",
+  "version": "1.0.0",
+  "description": "Record a Google Meet or Zoom browser meeting directly into MeetMind.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "tabs", "activeTab", "tabCapture", "offscreen"],
+  "host_permissions": [
+    "http://localhost:8081/*",
+    "http://127.0.0.1:8081/*",
+    "http://localhost:8080/*",
+    "http://127.0.0.1:8080/*",
+    "http://localhost:5174/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "MeetMind meeting recorder", "default_popup": "popup.html" },
+  "options_page": "popup.html",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://meet.google.com/*",
+        "https://zoom.us/*",
+        "https://*.zoom.us/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

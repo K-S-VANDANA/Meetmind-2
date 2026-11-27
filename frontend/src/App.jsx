@@ -188,7 +188,12 @@ function Workspace({ user, token, onUserUpdate, onLogout }) {
   const [historyQuery, setHistoryQuery] = useState('')
   const [historyStatus, setHistoryStatus] = useState('ALL')
   const [activeMeetingId, setActiveMeetingId] = useState(null)
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordingSeconds, setRecordingSeconds] = useState(0)
   const inputRef = useRef(null)
+  const recorderRef = useRef(null)
+  const recordingChunksRef = useRef([])
+  const recordingStartedAtRef = useRef(0)
 
   async function refreshMeetings() {
     setLoadingMeetings(true)
@@ -219,6 +224,80 @@ function Workspace({ user, token, onUserUpdate, onLogout }) {
     const timer = window.setInterval(refreshMeetings, 3000)
     return () => window.clearInterval(timer)
   }, [meetings, token])
+
+  useEffect(() => {
+    if (!isRecording) return undefined
+    const timer = window.setInterval(() => {
+      setRecordingSeconds(Math.floor((Date.now() - recordingStartedAtRef.current) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [isRecording])
+
+  useEffect(() => () => {
+    const recorder = recorderRef.current
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.onstop = null
+      recorder.stop()
+    }
+    recorder?.stream?.getTracks().forEach((track) => track.stop())
+  }, [])
+
+  async function startLiveRecording() {
+    setProblem('')
+    setNotice('')
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      setProblem('Live recording is not supported in this browser. Try the latest Chrome, Edge, or Safari, or upload an audio file instead.')
+      return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((type) => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+      recordingChunksRef.current = []
+      recorderRef.current = recorder
+      recorder.ondataavailable = (event) => {
+        if (event.data?.size) recordingChunksRef.current.push(event.data)
+      }
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        setIsRecording(false)
+        setProblem('The microphone recording stopped unexpectedly. Check microphone access and try again.')
+      }
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop())
+        setIsRecording(false)
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
+        recordingChunksRef.current = []
+        if (!blob.size) {
+          setProblem('No audio was captured. Check your microphone and try again.')
+          return
+        }
+        const extension = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'
+        const file = new File([blob], `meetmind-recording-${new Date().toISOString().replace(/[:.]/g, '-')}.${extension}`, {
+          type: blob.type,
+          lastModified: Date.now(),
+        })
+        chooseFile(file)
+        setNotice('Recording stopped. Upload it to add the meeting to your library, then select Process to create notes.')
+      }
+      recorder.start(1000)
+      recordingStartedAtRef.current = Date.now()
+      setRecordingSeconds(0)
+      setIsRecording(true)
+    } catch (error) {
+      const message = error.name === 'NotAllowedError'
+        ? 'Microphone access was blocked. Allow microphone access for this site in your browser settings, then try again.'
+        : error.name === 'NotFoundError'
+          ? 'No microphone was found. Connect a microphone or upload an audio file instead.'
+          : 'MeetMind could not start the microphone. Check browser permissions and try again.'
+      setProblem(message)
+    }
+  }
+
+  function stopLiveRecording() {
+    const recorder = recorderRef.current
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
+  }
 
   function chooseFile(file) {
     setProblem('')
@@ -338,10 +417,18 @@ function Workspace({ user, token, onUserUpdate, onLogout }) {
         <div className="workspace-grid">
           <article className="library-card">
             <div className="library-heading"><div><span className="form-kicker">MEETING LIBRARY</span><h2>Your recordings</h2></div><span className="meeting-count">{meetings.length} {meetings.length === 1 ? 'recording' : 'recordings'}</span></div>
+            <div className={`live-recording${isRecording ? ' is-recording' : ''}`}>
+              <span className="live-recording-icon"><Mic2 size={19} /></span>
+              <div className="live-recording-copy"><strong>Record a meeting live</strong><span>Capture audio from your microphone in this browser.</span></div>
+              {isRecording && <span className="recording-timer" aria-live="polite"><i /> REC&nbsp; {formatClock(recordingSeconds)}</span>}
+              <button className={`record-button${isRecording ? ' stop-record-button' : ''}`} type="button" onClick={isRecording ? stopLiveRecording : startLiveRecording} disabled={uploading || Boolean(selectedFile)}>
+                {isRecording ? <><span className="record-stop-icon" /> Stop recording</> : <><Mic2 size={15} /> Start recording</>}
+              </button>
+            </div>
             <div className="upload-panel" onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); chooseFile(event.dataTransfer.files?.[0]) }}>
               <input ref={inputRef} className="visually-hidden" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm,.flac" onChange={(event) => chooseFile(event.target.files?.[0])} />
               <span className="upload-icon"><Upload size={20} /></span>
-              <div className="upload-copy"><strong>{selectedFile ? selectedFile.name : 'Add a meeting recording'}</strong><span>{selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB · Ready to upload` : 'MP3, WAV, M4A, AAC, OGG, WebM, or FLAC · up to 200 MB'}</span></div>
+              <div className="upload-copy"><strong>{selectedFile ? selectedFile.name : 'Or Add an existing recording'}</strong><span>{selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB · Ready to upload` : 'MP3, WAV, M4A, AAC, OGG, WebM, or FLAC · up to 200 MB'}</span></div>
               <button className="upload-button" type="button" onClick={selectedFile ? uploadSelected : () => inputRef.current?.click()} disabled={uploading}>
                 {uploading ? <><LoaderCircle size={16} className="spin" /> {uploadProgress}%</> : <><Upload size={15} /> {selectedFile ? 'Upload file' : 'Choose file'}</>}
               </button>
@@ -553,3 +640,4 @@ function SummaryList({ title, items }) {
 function safeDownloadName(title) { return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'meeting' }
 function escapeRegExp(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
 function formatDuration(totalSeconds) { const minutes = Math.floor(totalSeconds / 60); return `${Math.floor(minutes / 60)}h ${minutes % 60}m` }
+function formatClock(totalSeconds) { return `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}` }
